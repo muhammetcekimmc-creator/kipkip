@@ -1,0 +1,1133 @@
+<!DOCTYPE html>
+<html lang="tr" class="dark">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+    <meta name="theme-color" content="#050508">
+    <meta name="apple-mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+    <meta name="apple-mobile-web-app-title" content="VibeLive">
+    <meta name="mobile-web-app-capable" content="yes">
+    <title>VibeLive - Canlı Yayın & Kısa Video Uygulaması</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&display=swap" rel="stylesheet">
+    <style>
+        * {
+            font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
+            -webkit-tap-highlight-color: transparent;
+            user-select: none;
+            box-sizing: border-box;
+        }
+        html, body {
+            background-color: #050508;
+            color: #ffffff;
+            margin: 0;
+            padding: 0;
+            width: 100%;
+            height: 100%;
+            overflow: hidden;
+            overscroll-behavior-y: none;
+        }
+        .no-scrollbar::-webkit-scrollbar {
+            display: none;
+        }
+        .no-scrollbar {
+            -ms-overflow-style: none;
+            scrollbar-width: none;
+        }
+
+        /* Dikey Video Akışı Snap */
+        .feed-container {
+            scroll-snap-type: y mandatory;
+            scroll-behavior: smooth;
+        }
+        .feed-item {
+            scroll-snap-align: start;
+            scroll-snap-stop: always;
+        }
+
+        /* Animasyonlar */
+        @keyframes pulseGlow {
+            0%, 100% { transform: scale(1) rotate(0deg); opacity: 0.75; }
+            50% { transform: scale(1.18) rotate(8deg); opacity: 1; }
+        }
+        @keyframes floatHeart {
+            0% { transform: translateY(0) scale(0.5) rotate(-12deg); opacity: 1; }
+            50% { transform: translateY(-90px) scale(1.25) rotate(12deg); opacity: 0.95; }
+            100% { transform: translateY(-190px) scale(0.85) rotate(-6deg); opacity: 0; }
+        }
+        @keyframes giftPop {
+            0% { transform: scale(0.2) translateY(60px); opacity: 0; }
+            18% { transform: scale(1.18) translateY(-12px); opacity: 1; }
+            28% { transform: scale(1) translateY(0); opacity: 1; }
+            82% { transform: scale(1) translateY(0); opacity: 1; }
+            100% { transform: scale(1.35) translateY(-45px); opacity: 0; }
+        }
+        @keyframes marquee {
+            0% { transform: translateX(100%); }
+            100% { transform: translateX(-100%); }
+        }
+        @keyframes spinSlow {
+            from { transform: rotate(0deg); }
+            to { transform: rotate(360deg); }
+        }
+        @keyframes pkFlash {
+            0%, 100% { box-shadow: 0 0 16px rgba(244, 63, 94, 0.65); }
+            50% { box-shadow: 0 0 28px rgba(56, 189, 248, 0.85); }
+        }
+
+        .animate-pulse-glow { animation: pulseGlow 7s ease-in-out infinite; }
+        .animate-heart { animation: floatHeart 1.2s ease-out forwards; }
+        .animate-gift-pop { animation: giftPop 2.6s cubic-bezier(0.22, 1, 0.36, 1) forwards; }
+        .animate-marquee { display: inline-block; white-space: nowrap; animation: marquee 11s linear infinite; }
+        .animate-spin-slow { animation: spinSlow 6s linear infinite; }
+        .pk-glow { animation: pkFlash 2s infinite; }
+
+        .glass {
+            background: rgba(16, 16, 22, 0.72);
+            backdrop-filter: blur(14px);
+            -webkit-backdrop-filter: blur(14px);
+            border: 1px solid rgba(255, 255, 255, 0.12);
+        }
+        .glass-light {
+            background: rgba(255, 255, 255, 0.12);
+            backdrop-filter: blur(10px);
+            -webkit-backdrop-filter: blur(10px);
+        }
+        .safe-pt { padding-top: max(12px, env(safe-area-inset-top)); }
+        .safe-pb { padding-bottom: max(12px, env(safe-area-inset-bottom)); }
+    </style>
+</head>
+<body class="flex items-center justify-center bg-[#050508]">
+
+    <!-- Masaüstü Bilgi Paneli (Sadece geniş ekranlarda görünür, mobilde tam ekran açılır) -->
+    <div class="hidden lg:flex flex-col max-w-xs mr-12 space-y-5 text-zinc-300">
+        <div class="inline-flex items-center space-x-2 px-3 py-1.5 rounded-full bg-rose-500/15 border border-rose-500/30 text-rose-400 text-xs font-bold w-fit">
+            <span class="w-2 h-2 rounded-full bg-rose-500 animate-ping"></span>
+            <span>PWA Mobil Uygulama Prototipi</span>
+        </div>
+        <h1 class="text-3xl font-black text-white tracking-tight leading-tight">
+            VibeLive <span class="text-transparent bg-clip-text bg-gradient-to-r from-rose-500 via-pink-500 to-amber-400">Canlı & Keşfet</span>
+        </h1>
+        <p class="text-sm text-zinc-400 leading-relaxed">
+            TikTok, Bigo Live ve Tango özelliklerini tek bir mobil arayüzde birleştiren tam ekran uygulama demosu.
+        </p>
+        <div class="space-y-2.5 text-xs text-zinc-300">
+            <div class="flex items-center space-x-2.5 p-2.5 rounded-xl bg-zinc-900/80 border border-zinc-800">
+                <span>📱</span>
+                <span><strong>Keşfet Akışı:</strong> Yukarı/aşağı kaydır, çift tıkla beğen, yorum yaz.</span>
+            </div>
+            <div class="flex items-center space-x-2.5 p-2.5 rounded-xl bg-zinc-900/80 border border-zinc-800">
+                <span>⚔️</span>
+                <span><strong>Canlı & PK Savaşı:</strong> Yayın odasına gir, PK aç ve 3D efektli hediye gönder.</span>
+            </div>
+            <div class="flex items-center space-x-2.5 p-2.5 rounded-xl bg-zinc-900/80 border border-zinc-800">
+                <span>📹</span>
+                <span><strong>Gerçek Kamera Testi:</strong> Telefon/bilgisayar kameranla kendi yayınını test et.</span>
+            </div>
+        </div>
+        <div class="p-4 rounded-2xl bg-zinc-900 border border-zinc-800 flex items-center justify-between">
+            <div>
+                <div class="text-[11px] text-zinc-400">Test Elmas Bakiyesi</div>
+                <div class="text-lg font-extrabold text-amber-400">💎 <span id="desktopCoinDisplay">5,000</span></div>
+            </div>
+            <button onclick="addFreeCoins()" class="px-3.5 py-2 rounded-xl bg-amber-400 hover:bg-amber-300 text-black font-extrabold text-xs transition active:scale-95">
+                +1.000 Yükle
+            </button>
+        </div>
+    </div>
+
+    <!-- ANA MOBİL UYGULAMA ÇERÇEVESİ -->
+    <div id="appShell" class="relative w-full h-[100dvh] sm:w-[400px] sm:h-[830px] sm:max-h-[94vh] bg-black sm:rounded-[42px] sm:border-[6px] sm:border-zinc-800 sm:shadow-[0_0_70px_rgba(244,63,94,0.22)] overflow-hidden flex flex-col">
+
+        <!-- ÜST NAVİGASYON BARI -->
+        <header id="topHeader" class="absolute top-0 left-0 right-0 z-30 safe-pt pb-2.5 px-4 flex items-center justify-between bg-gradient-to-b from-black/85 via-black/45 to-transparent">
+            <button onclick="switchMainTab('live')" class="flex items-center space-x-1.5 px-2.5 py-1 rounded-full glass-light text-[11px] font-extrabold text-white active:scale-95 transition">
+                <span class="w-2 h-2 rounded-full bg-rose-500 animate-ping"></span>
+                <span>CANLI</span>
+            </button>
+
+            <nav class="flex items-center space-x-4 text-sm font-extrabold">
+                <button onclick="switchFeedFilter('following')" id="tab-following" class="text-zinc-400 hover:text-white transition py-1">
+                    Takip
+                </button>
+                <button onclick="switchFeedFilter('foryou')" id="tab-foryou" class="text-white transition relative py-1">
+                    Keşfet
+                    <span id="foryouIndicator" class="absolute bottom-0 left-1/2 -translate-x-1/2 w-5 h-0.5 bg-rose-500 rounded-full"></span>
+                </button>
+                <button onclick="switchMainTab('live')" id="tab-live" class="text-zinc-400 hover:text-white transition py-1">
+                    Yayınlar
+                </button>
+            </nav>
+
+            <button onclick="addFreeCoins()" title="Ücretsiz Elmas Ekle" class="flex items-center space-x-1 px-2.5 py-1 rounded-full bg-amber-500/20 border border-amber-400/40 text-amber-300 text-xs font-extrabold active:scale-95 transition">
+                <span>💎</span>
+                <span id="headerCoinBalance">5000</span>
+            </button>
+        </header>
+
+        <!-- ========================================================= -->
+        <!-- 1. EKRAN: KEŞFET - KISA VİDEO AKIŞI (TIKTOK TARZI)        -->
+        <!-- ========================================================= -->
+        <main id="screen-feed" class="relative flex-1 w-full h-full overflow-hidden">
+            <div id="videoFeedContainer" class="feed-container w-full h-full overflow-y-scroll no-scrollbar"></div>
+
+            <!-- Masaüstü Fare Kaydırma Yardımcıları -->
+            <div class="hidden sm:flex flex-col space-y-2 absolute left-3 top-1/2 -translate-y-1/2 z-20 opacity-40 hover:opacity-100 transition">
+                <button onclick="scrollFeed(-1)" class="w-8 h-8 rounded-full glass flex items-center justify-center text-white text-xs">▲</button>
+                <button onclick="scrollFeed(1)" class="w-8 h-8 rounded-full glass flex items-center justify-center text-white text-xs">▼</button>
+            </div>
+        </main>
+
+        <!-- ========================================================= -->
+        <!-- 2. EKRAN: CANLI YAYIN ODASI (BIGO LIVE / TANGO TARZI)     -->
+        <!-- ========================================================= -->
+        <main id="screen-live" class="hidden relative flex-1 w-full h-full bg-zinc-950 overflow-hidden flex flex-col justify-between">
+            
+            <!-- Yayın Sahnesi -->
+            <div id="liveStreamStage" class="absolute inset-0 z-0 flex">
+                <!-- Tekli Yayın Görünümü -->
+                <div id="singleBroadcasterView" class="relative w-full h-full flex items-center justify-center overflow-hidden bg-gradient-to-br from-indigo-950 via-purple-950 to-rose-950">
+                    <div class="absolute -top-20 -left-20 w-72 h-72 bg-rose-500/30 rounded-full blur-3xl animate-pulse-glow"></div>
+                    <div class="absolute bottom-10 -right-10 w-80 h-80 bg-cyan-500/25 rounded-full blur-3xl animate-pulse-glow"></div>
+                    
+                    <!-- Gerçek Kamera Video Elementi -->
+                    <video id="localCameraVideo" autoplay playsinline muted class="hidden w-full h-full object-cover scale-x-[-1]"></video>
+
+                    <!-- Simüle Yayıncı -->
+                    <div id="simulatedBroadcasterAvatar" class="flex flex-col items-center text-center z-10 px-6">
+                        <div class="relative mb-4">
+                            <div class="w-28 h-28 rounded-full p-1 bg-gradient-to-tr from-rose-500 via-amber-400 to-cyan-400 animate-spin-slow">
+                                <div class="w-full h-full rounded-full bg-zinc-900"></div>
+                            </div>
+                            <div class="absolute inset-1.5 rounded-full bg-gradient-to-b from-rose-500 to-purple-700 flex items-center justify-center text-5xl shadow-2xl">
+                                👩‍🎤
+                            </div>
+                            <span class="absolute -bottom-2 left-1/2 -translate-x-1/2 px-2.5 py-0.5 rounded-full bg-rose-600 text-[10px] font-black tracking-wider uppercase shadow-lg">
+                                CANLI YAYIN
+                            </span>
+                        </div>
+                        <h3 class="text-lg font-extrabold text-white drop-shadow">Selin Aksoy • Akustik Gece 🎸</h3>
+                        <p class="text-xs text-zinc-300 mt-1 max-w-[250px]">Sohbete katıl, PK savaşını başlat ve hediyelerle sıralamaya gir! 🔥</p>
+                    </div>
+                </div>
+
+                <!-- PK SAVAŞI BÖLÜNMÜŞ EKRAN -->
+                <div id="pkSplitView" class="hidden absolute inset-0 z-10 flex flex-col pt-24">
+                    <div class="px-3 mb-2">
+                        <div class="flex justify-between text-[11px] font-black mb-1 px-1">
+                            <span class="text-rose-400">🔥 Selin: <span id="pkScoreLeft">1450</span></span>
+                            <span class="px-2 py-0.5 rounded bg-amber-500/20 text-amber-300 border border-amber-400/40 animate-pulse">VS • 02:45</span>
+                            <span class="text-sky-400"><span id="pkScoreRight">1200</span> :Mert ⚡</span>
+                        </div>
+                        <div class="w-full h-3.5 bg-sky-600 rounded-full overflow-hidden p-0.5 glass pk-glow flex">
+                            <div id="pkProgressBar" class="h-full bg-gradient-to-r from-rose-600 to-pink-500 rounded-l-full transition-all duration-500" style="width: 55%;"></div>
+                        </div>
+                    </div>
+
+                    <div class="grid grid-cols-2 gap-1.5 h-64 px-2.5">
+                        <div class="relative rounded-2xl overflow-hidden bg-gradient-to-b from-rose-900/90 to-zinc-900 border border-rose-500/40 flex flex-col items-center justify-center">
+                            <span class="absolute top-2 left-2 px-2 py-0.5 rounded-md bg-rose-600 text-[10px] font-bold">Ev Sahibi</span>
+                            <div class="text-5xl mb-2">👩‍🎤</div>
+                            <span class="text-xs font-extrabold">@selin.muzik</span>
+                            <span class="text-[10px] text-rose-300 mt-0.5">Hedef: 5.000 💎</span>
+                        </div>
+                        <div class="relative rounded-2xl overflow-hidden bg-gradient-to-b from-sky-900/90 to-zinc-900 border border-sky-500/40 flex flex-col items-center justify-center">
+                            <span class="absolute top-2 right-2 px-2 py-0.5 rounded-md bg-sky-600 text-[10px] font-bold">Rakip</span>
+                            <div class="text-5xl mb-2">🎧</div>
+                            <span class="text-xs font-extrabold">@dj.mert</span>
+                            <span class="text-[10px] text-sky-300 mt-0.5">Hedef: 5.000 💎</span>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Canlı Yayın Üst Bilgi & Butonlar -->
+            <div class="relative z-20 pt-14 px-3 flex items-center justify-between gap-1">
+                <div class="flex items-center space-x-2 glass rounded-full p-1 pr-2.5 min-w-0">
+                    <div class="w-8 h-8 rounded-full bg-gradient-to-tr from-rose-500 to-amber-500 flex items-center justify-center text-sm font-black shrink-0">
+                        S
+                    </div>
+                    <div class="leading-tight truncate">
+                        <div class="text-xs font-extrabold text-white flex items-center gap-1 truncate">
+                            Selin Aksoy <span class="text-sky-400 text-[10px]">✔</span>
+                        </div>
+                        <div class="text-[10px] text-zinc-300 flex items-center gap-1">
+                            <span>👁️ <span id="liveViewerCount">1.428</span></span>
+                            <span>•</span>
+                            <span class="text-amber-400">💎 18.4K</span>
+                        </div>
+                    </div>
+                    <button id="liveFollowBtn" onclick="toggleLiveFollow()" class="px-2 py-1 rounded-full bg-rose-500 hover:bg-rose-600 text-[10px] font-extrabold text-white shrink-0 transition">
+                        + Takip
+                    </button>
+                </div>
+
+                <div class="flex items-center space-x-1.5 shrink-0">
+                    <button onclick="togglePKMode()" id="pkToggleBtn" class="px-2.5 py-1.5 rounded-full glass text-[11px] font-extrabold text-amber-300 border border-amber-400/40 active:scale-95 transition">
+                        ⚔️ PK Aç
+                    </button>
+                    <button onclick="toggleMyCamera()" id="cameraToggleBtn" class="px-2.5 py-1.5 rounded-full glass text-[11px] font-extrabold text-emerald-300 border border-emerald-400/40 active:scale-95 transition">
+                        📹 Kameram
+                    </button>
+                </div>
+            </div>
+
+            <!-- Tam Ekran Hediye Animasyon Katmanı -->
+            <div id="giftAnimationOverlay" class="pointer-events-none absolute inset-0 z-40 flex items-center justify-center"></div>
+
+            <!-- Canlı Sohbet & Alt Etkileşim -->
+            <div class="relative z-20 px-3 pb-20 flex flex-col justify-end space-y-2.5 bg-gradient-to-t from-black via-black/75 to-transparent pt-10">
+                <div id="liveChatMessages" class="h-40 overflow-y-auto no-scrollbar flex flex-col space-y-1.5 pr-8 text-xs">
+                    <div class="px-2.5 py-1.5 rounded-xl bg-rose-500/20 border border-rose-500/30 text-rose-200 text-[11px]">
+                        🛡️ <strong>VibeLive Güvenlik:</strong> Canlı yayına hoş geldiniz! Hediye göndererek yayıncıyı destekleyebilirsiniz.
+                    </div>
+                </div>
+
+                <div class="flex items-center space-x-2">
+                    <form onsubmit="sendLiveChatMessage(event)" class="flex-1 flex items-center glass rounded-full px-3.5 py-2">
+                        <input id="liveChatInput" type="text" placeholder="Sohbete mesaj yaz..." class="bg-transparent text-xs text-white placeholder-zinc-400 focus:outline-none w-full" autocomplete="off">
+                        <button type="submit" class="text-rose-400 font-extrabold text-xs ml-2">Gönder</button>
+                    </form>
+
+                    <button onclick="toggleGiftDrawer(true)" class="w-11 h-11 rounded-full bg-gradient-to-tr from-amber-500 to-rose-500 flex items-center justify-center text-xl shadow-lg shadow-rose-500/30 active:scale-90 transition animate-bounce">
+                        🎁
+                    </button>
+
+                    <button onclick="spawnLiveHeart()" class="w-11 h-11 rounded-full glass flex items-center justify-center text-xl text-rose-500 active:scale-90 transition">
+                        ❤️
+                    </button>
+                </div>
+            </div>
+
+            <!-- SANAL HEDİYE PANELİ -->
+            <div id="giftDrawer" class="hidden absolute inset-x-0 bottom-16 z-40 glass rounded-t-3xl p-4 border-t border-white/15">
+                <div class="flex items-center justify-between mb-3">
+                    <div class="flex items-center space-x-2">
+                        <span class="text-sm font-extrabold text-white">Sanal Hediye Gönder</span>
+                        <span class="text-[11px] px-2.5 py-0.5 rounded-full bg-amber-500/20 text-amber-300 font-bold">
+                            💎 <span id="drawerCoinBalance">5000</span>
+                        </span>
+                    </div>
+                    <button onclick="toggleGiftDrawer(false)" class="w-7 h-7 rounded-full bg-white/10 text-xs flex items-center justify-center text-zinc-300">✕</button>
+                </div>
+
+                <div class="grid grid-cols-4 gap-2 mb-3">
+                    <button onclick="sendVirtualGift('Gül', '🌹', 10)" class="flex flex-col items-center p-2.5 rounded-2xl bg-white/5 hover:bg-rose-500/20 border border-white/10 active:scale-95 transition">
+                        <span class="text-2xl mb-1">🌹</span>
+                        <span class="text-[11px] font-bold">Gül</span>
+                        <span class="text-[10px] text-amber-400 font-extrabold">💎 10</span>
+                    </button>
+                    <button onclick="sendVirtualGift('Nazar Boncuğu', '🧿', 50)" class="flex flex-col items-center p-2.5 rounded-2xl bg-white/5 hover:bg-sky-500/20 border border-white/10 active:scale-95 transition">
+                        <span class="text-2xl mb-1">🧿</span>
+                        <span class="text-[11px] font-bold">Nazar</span>
+                        <span class="text-[10px] text-amber-400 font-extrabold">💎 50</span>
+                    </button>
+                    <button onclick="sendVirtualGift('Süper Araba', '🏎️', 500)" class="flex flex-col items-center p-2.5 rounded-2xl bg-white/5 hover:bg-amber-500/20 border border-white/10 active:scale-95 transition">
+                        <span class="text-2xl mb-1">🏎️</span>
+                        <span class="text-[11px] font-bold">Süper Araba</span>
+                        <span class="text-[10px] text-amber-400 font-extrabold">💎 500</span>
+                    </button>
+                    <button onclick="sendVirtualGift('Altın Ejderha', '🐉', 2000)" class="flex flex-col items-center p-2.5 rounded-2xl bg-gradient-to-b from-amber-500/25 to-rose-500/25 border border-amber-400/40 active:scale-95 transition">
+                        <span class="text-2xl mb-1">🐉</span>
+                        <span class="text-[11px] font-bold text-amber-200">Ejderha</span>
+                        <span class="text-[10px] text-amber-400 font-extrabold">💎 2000</span>
+                    </button>
+                </div>
+
+                <div class="flex items-center justify-between text-[11px] text-zinc-400 pt-2 border-t border-white/10">
+                    <span>Hediyeler PK savaşında anında puan kazandırır!</span>
+                    <button onclick="addFreeCoins()" class="text-amber-400 font-extrabold hover:underline">+ Ücretsiz Elmas</button>
+                </div>
+            </div>
+        </main>
+
+        <!-- ========================================================= -->
+        <!-- 3. EKRAN: GELEN KUTUSU                                    -->
+        <!-- ========================================================= -->
+        <main id="screen-inbox" class="hidden flex-1 w-full h-full bg-zinc-950 safe-pt pb-20 px-4 overflow-y-auto no-scrollbar">
+            <h2 class="text-lg font-black text-white mt-2 mb-4">Gelen Kutusu</h2>
+            <div class="grid grid-cols-4 gap-2 mb-6 text-center">
+                <div class="p-2.5 rounded-2xl bg-zinc-900 border border-zinc-800">
+                    <div class="w-9 h-9 mx-auto rounded-full bg-rose-500/20 text-rose-400 flex items-center justify-center text-base mb-1">👥</div>
+                    <span class="text-[10px] text-zinc-300 font-semibold">Takipçiler</span>
+                </div>
+                <div class="p-2.5 rounded-2xl bg-zinc-900 border border-zinc-800">
+                    <div class="w-9 h-9 mx-auto rounded-full bg-pink-500/20 text-pink-400 flex items-center justify-center text-base mb-1">❤️</div>
+                    <span class="text-[10px] text-zinc-300 font-semibold">Beğeniler</span>
+                </div>
+                <div class="p-2.5 rounded-2xl bg-zinc-900 border border-zinc-800">
+                    <div class="w-9 h-9 mx-auto rounded-full bg-amber-500/20 text-amber-400 flex items-center justify-center text-base mb-1">🎁</div>
+                    <span class="text-[10px] text-zinc-300 font-semibold">Hediyeler</span>
+                </div>
+                <div class="p-2.5 rounded-2xl bg-zinc-900 border border-zinc-800">
+                    <div class="w-9 h-9 mx-auto rounded-full bg-sky-500/20 text-sky-400 flex items-center justify-center text-base mb-1">💬</div>
+                    <span class="text-[10px] text-zinc-300 font-semibold">Yorumlar</span>
+                </div>
+            </div>
+
+            <div class="space-y-3">
+                <div onclick="switchMainTab('live')" class="flex items-center justify-between p-3 rounded-2xl bg-zinc-900 border border-zinc-800 cursor-pointer active:scale-[0.99] transition">
+                    <div class="flex items-center space-x-3">
+                        <div class="relative w-11 h-11 rounded-full bg-gradient-to-tr from-rose-500 to-purple-600 flex items-center justify-center text-xl">
+                            👩‍🎤
+                            <span class="absolute -bottom-0.5 -right-0.5 w-3.5 h-3.5 rounded-full bg-rose-500 border-2 border-zinc-950"></span>
+                        </div>
+                        <div>
+                            <div class="text-xs font-extrabold text-white">Selin Aksoy <span class="text-[10px] text-rose-400 ml-1">• CANLI</span></div>
+                            <div class="text-[11px] text-zinc-400">Canlı yayına başladı: "Akustik Gece 🎸"</div>
+                        </div>
+                    </div>
+                    <span class="px-3 py-1 rounded-full bg-rose-500 text-[10px] font-extrabold">Katıl</span>
+                </div>
+
+                <div class="flex items-center justify-between p-3 rounded-2xl bg-zinc-900/60 border border-zinc-800/70">
+                    <div class="flex items-center space-x-3">
+                        <div class="w-11 h-11 rounded-full bg-amber-500/20 text-amber-400 flex items-center justify-center text-xl">💎</div>
+                        <div>
+                            <div class="text-xs font-extrabold text-white">Hoş Geldin Bonusu!</div>
+                            <div class="text-[11px] text-zinc-400">Cüzdanına 5.000 test elması tanımlandı.</div>
+                        </div>
+                    </div>
+                    <span class="text-[10px] text-zinc-500">Şimdi</span>
+                </div>
+            </div>
+        </main>
+
+        <!-- ========================================================= -->
+        <!-- 4. EKRAN: PROFİL & CÜZDAN (DÜZENLENEBİLİR KULLANICI ADI)  -->
+        <!-- ========================================================= -->
+        <main id="screen-profile" class="hidden flex-1 w-full h-full bg-zinc-950 safe-pt pb-20 px-4 overflow-y-auto no-scrollbar">
+            <div class="flex items-center justify-between mt-2 mb-5">
+                <button onclick="editUsername()" class="flex items-center space-x-1.5 text-sm font-extrabold text-zinc-200 bg-zinc-900 px-3 py-1.5 rounded-full border border-zinc-800 active:scale-95 transition">
+                    <span id="profileUsernameHeader">@kurucu_demo</span>
+                    <span class="text-xs text-rose-400">✏️</span>
+                </button>
+                <span class="px-2.5 py-1 rounded-full bg-emerald-500/15 text-emerald-400 text-[11px] font-bold">VIP Seviye 12</span>
+            </div>
+
+            <div class="flex flex-col items-center text-center mb-5">
+                <div class="w-20 h-20 rounded-full bg-gradient-to-tr from-rose-500 via-amber-400 to-cyan-400 p-0.5 mb-2.5">
+                    <div class="w-full h-full rounded-full bg-zinc-900 flex items-center justify-center text-3xl">🚀</div>
+                </div>
+                <div class="flex items-center space-x-1.5">
+                    <h2 id="profileDisplayName" class="text-base font-black text-white">Girişimci Hesabı</h2>
+                    <button onclick="editUsername()" class="text-xs text-zinc-400 hover:text-white">(Düzenle)</button>
+                </div>
+                <p class="text-xs text-zinc-400 mt-0.5">Yeni nesil canlı yayın & kısa video platformu</p>
+
+                <div class="grid grid-cols-3 gap-6 mt-4 w-full max-w-[260px]">
+                    <div>
+                        <div class="text-sm font-black text-white">142</div>
+                        <div class="text-[10px] text-zinc-400">Takip</div>
+                    </div>
+                    <div>
+                        <div class="text-sm font-black text-white">12.8K</div>
+                        <div class="text-[10px] text-zinc-400">Takipçi</div>
+                    </div>
+                    <div>
+                        <div class="text-sm font-black text-white">84.2K</div>
+                        <div class="text-[10px] text-zinc-400">Beğeni</div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Elmas Cüzdan Kartı -->
+            <div class="p-4 rounded-2xl bg-gradient-to-r from-amber-500/20 via-rose-500/15 to-purple-500/20 border border-amber-400/30 mb-5 flex items-center justify-between">
+                <div>
+                    <div class="text-[11px] text-amber-200/80 font-semibold">Elmas Cüzdanı</div>
+                    <div class="text-xl font-black text-amber-400 mt-0.5">💎 <span id="profileCoinBalance">5000</span></div>
+                </div>
+                <button onclick="addFreeCoins()" class="px-3.5 py-2 rounded-xl bg-amber-400 hover:bg-amber-300 text-black font-black text-xs shadow-lg active:scale-95 transition">
+                    + Ücretsiz Yükle
+                </button>
+            </div>
+
+            <!-- Paylaşılan Videolar Grid -->
+            <div class="text-xs font-extrabold text-zinc-400 mb-2.5">Paylaşılan Videolar</div>
+            <div class="grid grid-cols-3 gap-1.5">
+                <div onclick="switchMainTab('feed')" class="aspect-[3/4] rounded-xl bg-gradient-to-br from-rose-600/45 to-purple-900/70 border border-white/10 p-2 flex flex-col justify-between cursor-pointer">
+                    <span class="text-[10px] bg-black/60 w-fit px-1.5 py-0.5 rounded font-bold">Sabit</span>
+                    <span class="text-[10px] font-extrabold">▶ 24.5K</span>
+                </div>
+                <div onclick="switchMainTab('feed')" class="aspect-[3/4] rounded-xl bg-gradient-to-br from-sky-600/45 to-indigo-900/70 border border-white/10 p-2 flex flex-col justify-end cursor-pointer">
+                    <span class="text-[10px] font-extrabold">▶ 11.2K</span>
+                </div>
+                <div onclick="switchMainTab('feed')" class="aspect-[3/4] rounded-xl bg-gradient-to-br from-amber-600/45 to-red-900/70 border border-white/10 p-2 flex flex-col justify-end cursor-pointer">
+                    <span class="text-[10px] font-extrabold">▶ 8.9K</span>
+                </div>
+            </div>
+        </main>
+
+        <!-- ========================================================= -->
+        <!-- KULLANICI ADI DÜZENLEME MODALI (alert/prompt YERİNE)      -->
+        <!-- ========================================================= -->
+        <div id="editUsernameModal" class="hidden absolute inset-0 z-50 bg-black/80 backdrop-blur-md flex items-center justify-center p-4">
+            <form onsubmit="saveUsername(event)" class="w-full max-w-xs bg-zinc-900 rounded-3xl p-5 border border-zinc-800 space-y-4">
+                <div class="flex items-center justify-between">
+                    <h3 class="text-sm font-black text-white">Profili Düzenle</h3>
+                    <button type="button" onclick="closeEditUsernameModal()" class="w-7 h-7 rounded-full bg-zinc-800 text-xs text-zinc-300">✕</button>
+                </div>
+                <div class="space-y-2">
+                    <label class="text-[11px] text-zinc-400 font-semibold">Görünen İsim</label>
+                    <input id="inputDisplayName" type="text" class="w-full bg-zinc-800 rounded-xl px-3 py-2 text-xs text-white focus:outline-none border border-zinc-700" required>
+                </div>
+                <div class="space-y-2">
+                    <label class="text-[11px] text-zinc-400 font-semibold">Kullanıcı Adı</label>
+                    <input id="inputUsername" type="text" class="w-full bg-zinc-800 rounded-xl px-3 py-2 text-xs text-white focus:outline-none border border-zinc-700" required>
+                </div>
+                <button type="submit" class="w-full py-2.5 rounded-xl bg-rose-500 hover:bg-rose-600 text-white font-extrabold text-xs transition">
+                    Kaydet
+                </button>
+            </form>
+        </div>
+
+        <!-- ========================================================= -->
+        <!-- YORUM ÇEKMECESİ                                           -->
+        <!-- ========================================================= -->
+        <div id="commentsDrawer" class="hidden absolute inset-x-0 bottom-0 h-[62%] z-50 bg-zinc-900 rounded-t-3xl border-t border-white/15 flex flex-col p-4 shadow-2xl">
+            <div class="flex items-center justify-between pb-3 border-b border-zinc-800">
+                <span class="text-xs font-extrabold text-white"><span id="drawerCommentCount">0</span> Yorum</span>
+                <button onclick="closeCommentsDrawer()" class="w-7 h-7 rounded-full bg-zinc-800 text-zinc-300 text-xs flex items-center justify-center">✕</button>
+            </div>
+            <div id="commentsList" class="flex-1 overflow-y-auto no-scrollbar py-3 space-y-3 text-xs"></div>
+            <form onsubmit="submitVideoComment(event)" class="pt-2 border-t border-zinc-800 flex items-center space-x-2">
+                <input id="videoCommentInput" type="text" placeholder="Güzel bir yorum yaz..." class="flex-1 bg-zinc-800 rounded-full px-3.5 py-2 text-xs text-white placeholder-zinc-400 focus:outline-none">
+                <button type="submit" class="px-3.5 py-2 rounded-full bg-rose-500 text-white font-extrabold text-xs">Gönder</button>
+            </form>
+        </div>
+
+        <!-- ========================================================= -->
+        <!-- "+" OLUŞTUR / CANLI YAYIN BAŞLAT MODALI                    -->
+        <!-- ========================================================= -->
+        <div id="createModal" class="hidden absolute inset-0 z-50 bg-black/80 backdrop-blur-md flex flex-col justify-end p-4">
+            <div class="bg-zinc-900 rounded-3xl p-5 border border-zinc-800 space-y-4">
+                <div class="flex items-center justify-between">
+                    <h3 class="text-base font-black text-white">Yayın veya Video Başlat</h3>
+                    <button onclick="toggleCreateModal(false)" class="w-7 h-7 rounded-full bg-zinc-800 text-xs text-zinc-300">✕</button>
+                </div>
+                <div class="grid grid-cols-2 gap-3">
+                    <button onclick="startMyLiveBroadcast()" class="p-4 rounded-2xl bg-gradient-to-br from-rose-600 to-pink-700 text-left active:scale-95 transition">
+                        <div class="text-2xl mb-2">📡</div>
+                        <div class="text-sm font-black text-white">Canlı Yayın Aç</div>
+                        <div class="text-[11px] text-rose-100 mt-0.5">Telefon kameranla canlı yayına geç</div>
+                    </button>
+                    <button onclick="simulateVideoUpload()" class="p-4 rounded-2xl bg-zinc-800 border border-zinc-700 text-left active:scale-95 transition">
+                        <div class="text-2xl mb-2">🎬</div>
+                        <div class="text-sm font-black text-white">Kısa Video Paylaş</div>
+                        <div class="text-[11px] text-zinc-400 mt-0.5">Keşfet akışına dikey video ekle</div>
+                    </button>
+                </div>
+            </div>
+        </div>
+
+        <!-- TOAST BİLDİRİM BARI -->
+        <div id="toastBanner" class="pointer-events-none opacity-0 transition-opacity duration-300 absolute top-16 left-1/2 -translate-x-1/2 z-50 px-4 py-2 rounded-full bg-zinc-900/95 border border-white/15 text-xs font-bold text-white shadow-xl whitespace-nowrap">
+            Bildirim
+        </div>
+
+        <!-- ALT NAVİGASYON BARI -->
+        <nav class="absolute bottom-0 left-0 right-0 z-30 h-16 bg-black/95 border-t border-white/10 px-2 flex items-center justify-around">
+            <button onclick="switchMainTab('feed')" id="nav-feed" class="flex flex-col items-center justify-center w-14 text-white">
+                <svg class="w-5 h-5 mb-0.5" fill="currentColor" viewBox="0 0 24 24"><path d="M10 20v-6h4v6h5v-8h3L12 3 2 12h3v8z"/></svg>
+                <span class="text-[10px] font-bold">Keşfet</span>
+            </button>
+
+            <button onclick="switchMainTab('live')" id="nav-live" class="flex flex-col items-center justify-center w-14 text-zinc-500 hover:text-zinc-300">
+                <svg class="w-5 h-5 mb-0.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M15 10l4.553-2.276A1 1 0 0121 8.618v6.764a1 1 0 01-1.447.894L15 14M5 18h8a2 2 0 002-2V8a2 2 0 00-2-2H5a2 2 0 00-2 2v8a2 2 0 002 2z"/></svg>
+                <span class="text-[10px] font-bold">Canlı</span>
+            </button>
+
+            <button onclick="toggleCreateModal(true)" class="relative flex items-center justify-center w-12 h-8 rounded-xl bg-white text-black font-black text-xl shadow-md active:scale-90 transition">
+                <span class="absolute -left-1 w-full h-full rounded-xl bg-cyan-400 -z-10"></span>
+                <span class="absolute -right-1 w-full h-full rounded-xl bg-rose-500 -z-10"></span>
+                +
+            </button>
+
+            <button onclick="switchMainTab('inbox')" id="nav-inbox" class="relative flex flex-col items-center justify-center w-14 text-zinc-500 hover:text-zinc-300">
+                <span class="absolute top-0.5 right-3 w-2 h-2 rounded-full bg-rose-500"></span>
+                <svg class="w-5 h-5 mb-0.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M8 10h.01M12 10h.01M16 10h.01M9 16H5a2 2 0 01-2-2V6a2 2 0 012-2h14a2 2 0 012 2v8a2 2 0 01-2 2h-5l-5 5v-5z"/></svg>
+                <span class="text-[10px] font-bold">Mesajlar</span>
+            </button>
+
+            <button onclick="switchMainTab('profile')" id="nav-profile" class="flex flex-col items-center justify-center w-14 text-zinc-500 hover:text-zinc-300">
+                <svg class="w-5 h-5 mb-0.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M16 7a4 4 0 11-8 0 4 4 0 018 0zM12 14a7 7 0 00-7 7h14a7 7 0 00-7-7z"/></svg>
+                <span class="text-[10px] font-bold">Profil</span>
+            </button>
+        </nav>
+    </div>
+
+    <script>
+        // ==========================================
+        // DİNAMİK PWA MANIFEST & SERVICE WORKER
+        // (Ana ekrana eklendiğinde tam ekran açılır)
+        // ==========================================
+        function setupPWA() {
+            try {
+                const iconSvg = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512"><defs><linearGradient id="g" x1="0" y1="0" x2="1" y2="1"><stop offset="0%" stop-color="#f43f5e"/><stop offset="100%" stop-color="#f59e0b"/></linearGradient></defs><rect width="512" height="512" rx="112" fill="url(#g)"/><text x="50%" y="55%" dominant-baseline="middle" text-anchor="middle" font-size="250" font-family="sans-serif" font-weight="bold" fill="#fff">▶</text></svg>`;
+                const iconUrl = 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(iconSvg);
+
+                const appleTouchIcon = document.createElement('link');
+                appleTouchIcon.rel = 'apple-touch-icon';
+                appleTouchIcon.href = iconUrl;
+                document.head.appendChild(appleTouchIcon);
+
+                const manifest = {
+                    name: "VibeLive - Canlı Yayın & Kısa Video",
+                    short_name: "VibeLive",
+                    start_url: ".",
+                    display: "standalone",
+                    orientation: "portrait",
+                    background_color: "#050508",
+                    theme_color: "#050508",
+                    icons: [
+                        { src: iconUrl, sizes: "192x192", type: "image/svg+xml" },
+                        { src: iconUrl, sizes: "512x512", type: "image/svg+xml" }
+                    ]
+                };
+
+                const manifestBlob = new Blob([JSON.stringify(manifest)], { type: 'application/manifest+json' });
+                const manifestLink = document.createElement('link');
+                manifestLink.rel = 'manifest';
+                manifestLink.href = URL.createObjectURL(manifestBlob);
+                document.head.appendChild(manifestLink);
+
+                if ('serviceWorker' in navigator && location.protocol.startsWith('http')) {
+                    const swCode = `
+                        self.addEventListener('install', e => self.skipWaiting());
+                        self.addEventListener('activate', e => e.waitUntil(self.clients.claim()));
+                        self.addEventListener('fetch', e => e.respondWith(fetch(e.request).catch(() => caches.match(e.request))));
+                    `;
+                    const swBlob = new Blob([swCode], { type: 'application/javascript' });
+                    navigator.serviceWorker.register(URL.createObjectURL(swBlob)).catch(() => {});
+                }
+            } catch (e) {}
+        }
+
+        // ==========================================
+        // UYGULAMA DURUMU (STATE) VE VERİLER
+        // ==========================================
+        let coinBalance = 5000;
+        let currentUsername = "kurucu_demo";
+        let currentDisplayName = "Girişimci Hesabı";
+        let isPKMode = false;
+        let pkScoreLeft = 1450;
+        let pkScoreRight = 1200;
+        let cameraStream = null;
+        let activeCommentVideoId = null;
+
+        const videosData = [
+            {
+                id: 1,
+                username: "@istanbul.geceleri",
+                emojiAvatar: "🌃",
+                gradient: "from-indigo-950 via-purple-900 to-rose-950",
+                accentEmoji: "🌉",
+                caption: "Boğaz'da gece yarısı ışık gösterisi! Kimler şu an yayında? ✨🇹🇷",
+                hashtags: "#istanbul #keşfet #canlı #boğaz",
+                music: "Orijinal Ses - İstanbul Gece Akustik",
+                likes: 42800,
+                shares: 1240,
+                liked: false,
+                followed: false,
+                comments: [
+                    { user: "emre_k", text: "Manzara efsane görünüyor 🔥" },
+                    { user: "zeynep.ylmz", text: "Tam şu an karşı kıyıdayım!" },
+                    { user: "caner34", text: "Uygulama akıcılığı harika olmuş 👏" }
+                ]
+            },
+            {
+                id: 2,
+                username: "@chef.burak.tr",
+                emojiAvatar: "👨‍🍳",
+                gradient: "from-amber-950 via-orange-900 to-red-950",
+                accentEmoji: "🔥🥩",
+                caption: "30 saniyede taş fırın lezzetinde sokak lezzeti tarifi! Kaydetmeyi unutma 😋",
+                hashtags: "#yemek #tarif #sokaklezzetleri #fyp",
+                music: "Sizzling Kitchen Beats - DJ Chef",
+                likes: 19450,
+                shares: 830,
+                liked: false,
+                followed: true,
+                comments: [
+                    { user: "ayse_mutfak", text: "Gece gece acıktırdın usta 😂" },
+                    { user: "mertcan", text: "Sosun tarifini de bekliyoruz!" }
+                ]
+            },
+            {
+                id: 3,
+                username: "@tekno.girisim",
+                emojiAvatar: "💻",
+                gradient: "from-emerald-950 via-teal-900 to-cyan-950",
+                accentEmoji: "🚀📱",
+                caption: "Kendi canlı yayın ve sosyal medya uygulamanı kurarken bilmen gereken 3 altın kural!",
+                hashtags: "#girişimcilik #yazılım #startup #teknoloji",
+                music: "Future Tech Ambient - SynthWave",
+                likes: 8920,
+                shares: 512,
+                liked: false,
+                followed: false,
+                comments: [
+                    { user: "selim_dev", text: "WebRTC altyapısı en kritik kısım kesinlikle." },
+                    { user: "eda.startup", text: "Harika özetlemişsin, başarılar!" }
+                ]
+            }
+        ];
+
+        const botNames = ["Ahmet_34", "MelisSu", "Kral_06", "EceNur", "BurakCan", "DenizYıldızı", "Ozan_TR", "Selma_K"];
+        const botMessages = [
+            "Selamlar herkese iyi yayınlar! 👋",
+            "Ses ve görüntü cam gibi maşallah 🔥",
+            "PK savaşı başlasın artık! ⚔️",
+            "İzmir'den selamlar ❤️",
+            "Harika gidiyorsun devam 👏👏",
+            "Yeni katıldım yayın efsane!"
+        ];
+
+        function initApp() {
+            setupPWA();
+            renderVideoFeed();
+            updateCoinDisplays();
+            startLiveSimulations();
+        }
+
+        // ==========================================
+        // KEŞFET KISA VİDEO AKIŞI
+        // ==========================================
+        function renderVideoFeed() {
+            const container = document.getElementById('videoFeedContainer');
+            container.innerHTML = videosData.map((video, index) => `
+                <section class="feed-item relative w-full h-full bg-gradient-to-b ${video.gradient} flex flex-col justify-between overflow-hidden" ondblclick="doubleTapLike(${video.id}, event)">
+                    <div class="absolute inset-0 flex flex-col items-center justify-center pointer-events-none">
+                        <div class="w-64 h-64 rounded-full bg-white/10 blur-3xl animate-pulse-glow"></div>
+                        <div class="text-7xl drop-shadow-2xl animate-bounce" style="animation-duration: 3s;">${video.accentEmoji}</div>
+                        <span class="mt-3 px-3 py-1 rounded-full bg-black/35 backdrop-blur-sm text-[11px] text-white/80 border border-white/10">
+                            Kısa Video Akışı #${index + 1} • Çift Tıkla Beğen
+                        </span>
+                    </div>
+
+                    <div class="h-16"></div>
+
+                    <div class="relative z-10 px-4 pb-20 flex items-end justify-between bg-gradient-to-t from-black/95 via-black/45 to-transparent pt-16">
+                        <div class="max-w-[75%] space-y-2">
+                            <div class="flex items-center space-x-2">
+                                <span class="font-black text-sm text-white drop-shadow">${video.username}</span>
+                                <span class="px-1.5 py-0.5 rounded bg-white/15 text-[10px] text-zinc-200 font-semibold">Keşfet</span>
+                            </div>
+                            <p class="text-xs text-zinc-100 leading-relaxed drop-shadow">
+                                ${video.caption} <span class="font-bold text-rose-300">${video.hashtags}</span>
+                            </p>
+                            <div class="flex items-center space-x-2 text-xs text-zinc-200 pt-1 overflow-hidden w-52">
+                                <span>🎵</span>
+                                <div class="overflow-hidden w-full">
+                                    <div class="animate-marquee text-[11px]">${video.music} • ${video.music}</div>
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- Sağ Dikey Etkileşim Butonları -->
+                        <div class="flex flex-col items-center space-y-3.5">
+                            <div class="relative mb-1">
+                                <div class="w-11 h-11 rounded-full bg-zinc-800 border-2 border-white flex items-center justify-center text-xl shadow-lg">
+                                    ${video.emojiAvatar}
+                                </div>
+                                <button onclick="toggleVideoFollow(${video.id})" class="absolute -bottom-2 left-1/2 -translate-x-1/2 w-5 h-5 rounded-full ${video.followed ? 'bg-emerald-500' : 'bg-rose-500'} text-white text-xs font-black flex items-center justify-center shadow">
+                                    ${video.followed ? '✓' : '+'}
+                                </button>
+                            </div>
+
+                            <button onclick="toggleVideoLike(${video.id})" class="flex flex-col items-center">
+                                <div class="w-10 h-10 rounded-full glass-light flex items-center justify-center text-xl active:scale-125 transition ${video.liked ? 'text-rose-500' : 'text-white'}">
+                                    ${video.liked ? '❤️' : '🤍'}
+                                </div>
+                                <span class="text-[11px] font-extrabold mt-1 drop-shadow">${formatCount(video.likes)}</span>
+                            </button>
+
+                            <button onclick="openCommentsDrawer(${video.id})" class="flex flex-col items-center">
+                                <div class="w-10 h-10 rounded-full glass-light flex items-center justify-center text-xl active:scale-110 transition">
+                                    💬
+                                </div>
+                                <span class="text-[11px] font-extrabold mt-1 drop-shadow">${video.comments.length}</span>
+                            </button>
+
+                            <button onclick="shareVideo(${video.id})" class="flex flex-col items-center">
+                                <div class="w-10 h-10 rounded-full glass-light flex items-center justify-center text-xl active:scale-110 transition">
+                                    ↗️
+                                </div>
+                                <span class="text-[11px] font-extrabold mt-1 drop-shadow">${formatCount(video.shares)}</span>
+                            </button>
+
+                            <div class="w-9 h-9 rounded-full bg-zinc-900 border-4 border-zinc-700 flex items-center justify-center text-xs animate-spin-slow">
+                                💿
+                            </div>
+                        </div>
+                    </div>
+                </section>
+            `).join('');
+        }
+
+        // ==========================================
+        // NAVİGASYON YÖNETİMİ
+        // ==========================================
+        function switchMainTab(tabName) {
+            ['feed', 'live', 'inbox', 'profile'].forEach(id => {
+                document.getElementById(`screen-${id}`).classList.add('hidden');
+            });
+            document.getElementById(`screen-${tabName}`).classList.remove('hidden');
+
+            const topHeader = document.getElementById('topHeader');
+            if (tabName === 'feed' || tabName === 'live') {
+                topHeader.classList.remove('hidden');
+            } else {
+                topHeader.classList.add('hidden');
+            }
+
+            document.getElementById('tab-foryou').className = tabName === 'feed' ? 'text-white transition relative py-1' : 'text-zinc-400 hover:text-white transition relative py-1';
+            document.getElementById('tab-live').className = tabName === 'live' ? 'text-rose-400 transition relative py-1' : 'text-zinc-400 hover:text-white transition relative py-1';
+
+            ['feed', 'live', 'inbox', 'profile'].forEach(nav => {
+                const btn = document.getElementById(`nav-${nav}`);
+                btn.classList.toggle('text-white', nav === tabName);
+                btn.classList.toggle('text-zinc-500', nav !== tabName);
+            });
+        }
+
+        function switchFeedFilter(filter) {
+            switchMainTab('feed');
+            if (filter === 'following') {
+                showToast("Takip edilen yayıncılar gösteriliyor");
+                document.getElementById('tab-following').classList.add('text-white');
+                document.getElementById('tab-foryou').classList.remove('text-white');
+                document.getElementById('tab-foryou').classList.add('text-zinc-400');
+            } else {
+                document.getElementById('tab-foryou').classList.add('text-white');
+                document.getElementById('tab-following').classList.remove('text-white');
+                document.getElementById('tab-following').classList.add('text-zinc-400');
+            }
+        }
+
+        function scrollFeed(direction) {
+            const container = document.getElementById('videoFeedContainer');
+            container.scrollBy({ top: direction * container.clientHeight, behavior: 'smooth' });
+        }
+
+        // ==========================================
+        // VİDEO ETKİLEŞİMLERİ & YORUMLAR
+        // ==========================================
+        function toggleVideoLike(id) {
+            const video = videosData.find(v => v.id === id);
+            if (!video) return;
+            video.liked = !video.liked;
+            video.likes += video.liked ? 1 : -1;
+            renderVideoFeed();
+        }
+
+        function doubleTapLike(id, event) {
+            const video = videosData.find(v => v.id === id);
+            if (video && !video.liked) {
+                video.liked = true;
+                video.likes += 1;
+                renderVideoFeed();
+            }
+            const heart = document.createElement('div');
+            heart.innerText = '❤️';
+            heart.className = 'fixed text-5xl pointer-events-none z-50 animate-heart';
+            heart.style.left = `${event.clientX - 24}px`;
+            heart.style.top = `${event.clientY - 24}px`;
+            document.body.appendChild(heart);
+            setTimeout(() => heart.remove(), 1200);
+        }
+
+        function toggleVideoFollow(id) {
+            const video = videosData.find(v => v.id === id);
+            if (!video) return;
+            video.followed = !video.followed;
+            showToast(video.followed ? `${video.username} takip edildi!` : `Takipten çıkıldı`);
+            renderVideoFeed();
+        }
+
+        function shareVideo(id) {
+            const video = videosData.find(v => v.id === id);
+            if (!video) return;
+            video.shares += 1;
+            renderVideoFeed();
+            showToast("Bağlantı kopyalandı! Paylaşıma hazır 🔗");
+        }
+
+        function openCommentsDrawer(videoId) {
+            activeCommentVideoId = videoId;
+            const video = videosData.find(v => v.id === videoId);
+            if (!video) return;
+
+            document.getElementById('drawerCommentCount').innerText = video.comments.length;
+            const list = document.getElementById('commentsList');
+            list.innerHTML = video.comments.map(c => `
+                <div class="flex items-start space-x-2.5">
+                    <div class="w-7 h-7 rounded-full bg-zinc-800 flex items-center justify-center text-xs font-extrabold text-rose-400 shrink-0">
+                        ${c.user[0].toUpperCase()}
+                    </div>
+                    <div class="flex-1">
+                        <div class="text-[11px] font-bold text-zinc-400">@${c.user}</div>
+                        <div class="text-xs text-zinc-100 mt-0.5">${c.text}</div>
+                    </div>
+                    <span class="text-zinc-500 text-[11px]">🤍</span>
+                </div>
+            `).join('');
+
+            document.getElementById('commentsDrawer').classList.remove('hidden');
+        }
+
+        function closeCommentsDrawer() {
+            document.getElementById('commentsDrawer').classList.add('hidden');
+            activeCommentVideoId = null;
+        }
+
+        function submitVideoComment(e) {
+            e.preventDefault();
+            const input = document.getElementById('videoCommentInput');
+            const text = input.value.trim();
+            if (!text || !activeCommentVideoId) return;
+
+            const video = videosData.find(v => v.id === activeCommentVideoId);
+            video.comments.unshift({ user: currentUsername, text });
+            input.value = '';
+            openCommentsDrawer(activeCommentVideoId);
+            renderVideoFeed();
+        }
+
+        // ==========================================
+        // CANLI YAYIN, PK SAVAŞI & HEDİYELER
+        // ==========================================
+        function togglePKMode() {
+            isPKMode = !isPKMode;
+            const singleView = document.getElementById('singleBroadcasterView');
+            const pkView = document.getElementById('pkSplitView');
+            const btn = document.getElementById('pkToggleBtn');
+
+            if (isPKMode) {
+                singleView.classList.add('hidden');
+                pkView.classList.remove('hidden');
+                btn.innerText = "⚔️ PK Kapat";
+                btn.classList.add('bg-amber-500/30');
+                appendLiveChat("Sistem", "⚔️ PK Savaşı Başladı! Hediyelerle yayıncını zirveye taşı!", true);
+            } else {
+                pkView.classList.add('hidden');
+                singleView.classList.remove('hidden');
+                btn.innerText = "⚔️ PK Aç";
+                btn.classList.remove('bg-amber-500/30');
+            }
+        }
+
+        function toggleLiveFollow() {
+            const btn = document.getElementById('liveFollowBtn');
+            if (btn.innerText.includes('Takip')) {
+                btn.innerText = '✓ Takipte';
+                btn.classList.replace('bg-rose-500', 'bg-zinc-700');
+                showToast("Selin Aksoy takip edildi!");
+            } else {
+                btn.innerText = '+ Takip';
+                btn.classList.replace('bg-zinc-700', 'bg-rose-500');
+            }
+        }
+
+        function toggleGiftDrawer(show) {
+            document.getElementById('giftDrawer').classList.toggle('hidden', !show);
+        }
+
+        function sendVirtualGift(giftName, emoji, cost) {
+            if (coinBalance < cost) {
+                showToast("⚠️ Yetersiz elmas! Sağ üstten ücretsiz yükleyin.");
+                return;
+            }
+
+            coinBalance -= cost;
+            updateCoinDisplays();
+            toggleGiftDrawer(false);
+
+            const overlay = document.getElementById('giftAnimationOverlay');
+            const animBox = document.createElement('div');
+            animBox.className = 'flex flex-col items-center justify-center animate-gift-pop';
+            animBox.innerHTML = `
+                <div class="text-8xl drop-shadow-[0_0_30px_rgba(251,191,36,0.9)]">${emoji}</div>
+                <div class="mt-2 px-4 py-1.5 rounded-full bg-gradient-to-r from-amber-500 to-rose-600 text-white font-black text-sm shadow-xl">
+                    @${currentUsername} • ${giftName} Gönderdi!
+                </div>
+            `;
+            overlay.appendChild(animBox);
+            setTimeout(() => animBox.remove(), 2600);
+
+            appendLiveChat(currentUsername, `🎁 Yayıncıya ${emoji} ${giftName} (${cost} 💎) gönderdi!`, true);
+
+            if (isPKMode) {
+                pkScoreLeft += cost;
+                updatePKBar();
+            }
+        }
+
+        function updatePKBar() {
+            document.getElementById('pkScoreLeft').innerText = pkScoreLeft;
+            document.getElementById('pkScoreRight').innerText = pkScoreRight;
+            const total = pkScoreLeft + pkScoreRight;
+            const leftPercent = Math.min(92, Math.max(8, Math.round((pkScoreLeft / total) * 100)));
+            document.getElementById('pkProgressBar').style.width = `${leftPercent}%`;
+        }
+
+        function spawnLiveHeart() {
+            const stage = document.getElementById('screen-live');
+            const heart = document.createElement('div');
+            const emojis = ['❤️', '💖', '🔥', '✨', '💜'];
+            heart.innerText = emojis[Math.floor(Math.random() * emojis.length)];
+            heart.className = 'absolute bottom-24 right-6 text-2xl pointer-events-none z-30 animate-heart';
+            heart.style.right = `${18 + Math.random() * 25}px`;
+            stage.appendChild(heart);
+            setTimeout(() => heart.remove(), 1200);
+        }
+
+        function sendLiveChatMessage(e) {
+            e.preventDefault();
+            const input = document.getElementById('liveChatInput');
+            const msg = input.value.trim();
+            if (!msg) return;
+            appendLiveChat(currentUsername, msg, false);
+            input.value = '';
+        }
+
+        function appendLiveChat(username, message, isHighlight = false) {
+            const chatBox = document.getElementById('liveChatMessages');
+            const row = document.createElement('div');
+            if (isHighlight) {
+                row.className = 'px-2.5 py-1 rounded-xl bg-gradient-to-r from-amber-500/30 to-rose-500/30 border border-amber-400/40 text-amber-100 text-[11px] font-bold w-fit max-w-full';
+                row.innerHTML = `<span class="text-amber-300 font-black">${username}:</span> ${message}`;
+            } else {
+                row.className = 'px-2.5 py-1 rounded-xl bg-black/50 backdrop-blur-sm text-white text-[11px] w-fit max-w-full';
+                row.innerHTML = `<span class="text-cyan-300 font-extrabold mr-1">${username}:</span><span>${message}</span>`;
+            }
+            chatBox.appendChild(row);
+            chatBox.scrollTop = chatBox.scrollHeight;
+
+            if (chatBox.children.length > 25) {
+                chatBox.removeChild(chatBox.firstChild);
+            }
+        }
+
+        // ==========================================
+        // GERÇEK KAMERA TESTİ (WEBRTC)
+        // ==========================================
+        async function toggleMyCamera() {
+            const videoEl = document.getElementById('localCameraVideo');
+            const avatarEl = document.getElementById('simulatedBroadcasterAvatar');
+            const btn = document.getElementById('cameraToggleBtn');
+
+            if (cameraStream) {
+                cameraStream.getTracks().forEach(track => track.stop());
+                cameraStream = null;
+                videoEl.classList.add('hidden');
+                avatarEl.classList.remove('hidden');
+                btn.innerText = "📹 Kameram";
+                showToast("Kamera kapatıldı");
+                return;
+            }
+
+            try {
+                cameraStream = await navigator.mediaDevices.getUserMedia({ video: { facingMode: "user" }, audio: false });
+                videoEl.srcObject = cameraStream;
+                videoEl.classList.remove('hidden');
+                avatarEl.classList.add('hidden');
+                btn.innerText = "⏹️ Kapat";
+                showToast("Canlı kamera önizlemesi aktif! 🎥");
+            } catch (err) {
+                showToast("Kamera izni verilmedi veya HTTPS bağlantısı gerekiyor.");
+            }
+        }
+
+        function startMyLiveBroadcast() {
+            toggleCreateModal(false);
+            switchMainTab('live');
+            if (!cameraStream) toggleMyCamera();
+        }
+
+        function simulateVideoUpload() {
+            toggleCreateModal(false);
+            showToast("🎬 Yeni kısa video Keşfet akışına eklendi!");
+            switchMainTab('feed');
+        }
+
+        // ==========================================
+        // PROFİL DÜZENLEME & YARDIMCILAR
+        // ==========================================
+        function editUsername() {
+            document.getElementById('inputDisplayName').value = currentDisplayName;
+            document.getElementById('inputUsername').value = currentUsername;
+            document.getElementById('editUsernameModal').classList.remove('hidden');
+        }
+
+        function closeEditUsernameModal() {
+            document.getElementById('editUsernameModal').classList.add('hidden');
+        }
+
+        function saveUsername(e) {
+            e.preventDefault();
+            const newDisplay = document.getElementById('inputDisplayName').value.trim();
+            const newUser = document.getElementById('inputUsername').value.trim().replace(/^@+/, '');
+            if (newDisplay) currentDisplayName = newDisplay;
+            if (newUser) currentUsername = newUser;
+
+            document.getElementById('profileDisplayName').innerText = currentDisplayName;
+            document.getElementById('profileUsernameHeader').innerText = `@${currentUsername}`;
+            closeEditUsernameModal();
+            showToast("Profil bilgileri güncellendi ✓");
+        }
+
+        function startLiveSimulations() {
+            setInterval(() => {
+                if (document.getElementById('screen-live').classList.contains('hidden')) return;
+                const randomUser = botNames[Math.floor(Math.random() * botNames.length)];
+                const randomMsg = botMessages[Math.floor(Math.random() * botMessages.length)];
+                appendLiveChat(randomUser, randomMsg, false);
+
+                const viewerEl = document.getElementById('liveViewerCount');
+                const current = parseInt(viewerEl.innerText.replace('.', '')) || 1428;
+                const next = current + Math.floor(Math.random() * 9) - 3;
+                viewerEl.innerText = next.toLocaleString('tr-TR');
+
+                if (isPKMode && Math.random() > 0.55) {
+                    pkScoreRight += 50;
+                    updatePKBar();
+                }
+            }, 2800);
+        }
+
+        function addFreeCoins() {
+            coinBalance += 1000;
+            updateCoinDisplays();
+            showToast("💎 Hesabınıza +1.000 Ücretsiz Elmas eklendi!");
+        }
+
+        function updateCoinDisplays() {
+            document.getElementById('headerCoinBalance').innerText = coinBalance;
+            document.getElementById('drawerCoinBalance').innerText = coinBalance;
+            document.getElementById('profileCoinBalance').innerText = coinBalance;
+            const desktopEl = document.getElementById('desktopCoinDisplay');
+            if (desktopEl) desktopEl.innerText = coinBalance.toLocaleString('tr-TR');
+        }
+
+        function toggleCreateModal(show) {
+            document.getElementById('createModal').classList.toggle('hidden', !show);
+        }
+
+        function showToast(msg) {
+            const toast = document.getElementById('toastBanner');
+            toast.innerText = msg;
+            toast.classList.remove('opacity-0');
+            setTimeout(() => toast.classList.add('opacity-0'), 2400);
+        }
+
+        function formatCount(num) {
+            if (num >= 1000) return (num / 1000).toFixed(1) + 'B';
+            return num;
+        }
+
+        window.onload = initApp;
+    </script>
+</body>
+</html>
